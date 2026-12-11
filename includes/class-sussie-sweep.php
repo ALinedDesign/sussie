@@ -260,7 +260,9 @@ class Sussie_Sweep {
 			$maxes = array();
 			foreach ( $missing as $table ) {
 				$cols  = self::TABLES[ $table ];
-				$value = $wpdb->get_var( 'SELECT MAX(' . $cols['id'] . ') FROM ' . $wpdb->prefix . $table ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- Names come from the fixed TABLES list and the prefix.
+				$id_col = esc_sql( $cols['id'] );
+				$from   = esc_sql( $wpdb->prefix . $table );
+				$value  = $wpdb->get_var( "SELECT MAX({$id_col}) FROM {$from}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Column and table names come from the fixed TABLES list and the prefix, escaped above; there are no values to prepare.
 				if ( null === $value && '' !== (string) $wpdb->last_error ) {
 					continue; // The read failed, so don't save a made-up 0 (that would sweep the whole table next time). Try again next run.
 				}
@@ -285,7 +287,7 @@ class Sussie_Sweep {
 					break 2;
 				}
 				$query = self::query_for( $table, (int) $state[ $table ], $wpdb->prefix );
-				$heads = $wpdb->get_results( $wpdb->prepare( $query['sql'], ...$query['args'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- Prepared; names come from TABLES and the prefix.
+				$heads = $wpdb->get_results( $wpdb->prepare( $query['sql'], ...$query['args'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Prepared here: query_for() builds the SQL with %d placeholders and fixed names from TABLES and the prefix (pure, so it is unit-tested).
 				if ( ! is_array( $heads ) || empty( $heads ) ) {
 					break;
 				}
@@ -305,7 +307,7 @@ class Sussie_Sweep {
 						break 3;
 					}
 					$values = self::values_query_for( $table, $ids, $wpdb->prefix );
-					$rows   = $wpdb->get_results( $wpdb->prepare( $values['sql'], ...$values['args'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- Prepared; names come from TABLES and the prefix.
+					$rows   = $wpdb->get_results( $wpdb->prepare( $values['sql'], ...$values['args'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Prepared here: values_query_for() builds the SQL with one %d placeholder per id and fixed names from TABLES and the prefix (pure, so it is unit-tested).
 					if ( ! is_array( $rows ) ) {
 						break 2; // A failed read: leave the position where it is and try again next run.
 					}

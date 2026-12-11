@@ -396,15 +396,16 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 		Sussie_Guard::run(
 			static function () use ( $review_id ): void {
 				global $wpdb;
-				$table  = $wpdb->prefix . 'tracksies_reviews';
+				$table  = esc_sql( $wpdb->prefix . 'tracksies_reviews' );
 				$quiet  = $wpdb->suppress_errors( true );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- One row of Trustie's own table, read once when a review is saved; the table name is the prefix plus a fixed name, escaped above; nothing to cache.
 				$row    = $wpdb->get_row(
 					$wpdb->prepare(
 						"SELECT author_name, title, content, custom_fields, response FROM {$table} WHERE id = %d LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is the prefix plus a fixed name.
 						$review_id
 					),
 					ARRAY_A
-				); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				);
 				$wpdb->suppress_errors( $quiet );
 				if ( ! is_array( $row ) ) {
 					return;
