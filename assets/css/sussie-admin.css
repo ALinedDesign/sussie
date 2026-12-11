@@ -1,0 +1,75 @@
+.sussie-wrap .sussie-line { color: #50575e; }
+.sussie-wrap .sussie-filter a.current { font-weight: 600; text-decoration: none; color: inherit; }
+.sussie-wrap .sussie-card { background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; padding: 4px 16px 12px; margin: 0 0 12px; max-width: 760px; }
+.sussie-wrap .sussie-card h3 { margin: 12px 0 4px; }
+.sussie-wrap .sussie-meta { color: #50575e; margin-top: 0; }
+.sussie-wrap .sussie-card pre { white-space: pre-wrap; word-break: break-word; background: #f6f7f7; padding: 8px; }
+.sussie-panel h3 { margin: 12px 0 6px; font-size: 14px; }
+.sussie-panel ul { margin: 0; }
+.sussie-panel li { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 6px; }
+.sussie-panel .sussie-headline { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sussie-panel .sussie-when { color: #50575e; white-space: nowrap; flex-shrink: 0; }
+.sussie-panel .sussie-open { text-align: right; margin-bottom: 0; }
+.sussie-wrap .sussie-ai { margin: 8px 0; }
+.sussie-wrap .sussie-ai-note { color: #50575e; margin: -4px 0 12px; }
+.sussie-wrap .sussie-card.sussie-look-now { border-left: 4px solid #d63638; }
+.sussie-wrap .sussie-card.sussie-worth-a-look { border-left: 4px solid #dba617; }
+.sussie-wrap .sussie-firewall { color: #50575e; margin-top: -4px; }
+.sussie-wrap .sussie-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.sussie-wrap .sussie-check-off { margin: 0 0 0 auto; }
+.sussie-wrap .sussie-check-off .button-link { color: #50575e; }
+.sussie-wrap .sussie-check-off .button-link:hover,
+.sussie-wrap .sussie-check-off .button-link:focus { color: #1d2327; }
+.sussie-wrap .sussie-ai-text { width: 100%; font-family: Consolas, Monaco, monospace; font-size: 12px; }
+.sussie-wrap .sussie-ai-copy,
+.sussie-wrap .sussie-ai-full-label,
+.sussie-wrap .sussie-ai-full { display: none; }
+.sussie-wrap.sussie-js .sussie-ai-copy,
+.sussie-wrap.sussie-js .sussie-ai-full-label { display: inline-flex; align-items: center; gap: 4px; }
+.sussie-wrap .sussie-ai-full-label { color: #50575e; }
+.sussie-wrap.sussie-js .sussie-ai-label,
+.sussie-wrap.sussie-js .sussie-ai-text { display: none; }
+.sussie-wrap.sussie-js .sussie-ai.sussie-ai-show .sussie-ai-label,
+.sussie-wrap.sussie-js .sussie-ai.sussie-ai-show .sussie-ai-text { display: block; }
+
+/* Switch panel: Sussie's own take on the Tracksies family toggle tile. */
+.sussie-switch-panel { background: #fff; border: 1px solid #c3c4c7; border-radius: 8px; max-width: 760px; margin: 16px 0 8px; overflow: hidden; }
+.sussie-switch-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 52px; border-top: 1px solid #e0e0e0; }
+.sussie-switch-row.sussie-switch-sub { padding-left: 84px; }
+.sussie-switch-row.sussie-switch-head { padding: 16px; border-top: 0; background: #f6f7f7; }
+.sussie-switch-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; background: #D96C81; }
+.sussie-switch-icon img { width: 20px; height: 20px; filter: brightness( 0 ) invert( 1 ); }
+.sussie-switch-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sussie-switch-name { font-weight: 600; font-size: 14px; color: #1d2327; }
+.sussie-switch-head .sussie-switch-name { font-size: 16px; }
+.sussie-switch-desc,
+.sussie-switch-note { font-size: 13px; line-height: 1.4; color: #50575e; }
+.sussie-switch-note { font-style: italic; }
+.sussie-switch { position: relative; cursor: pointer; display: inline-block; flex-shrink: 0; width: 50px; height: 26px; }
+.sussie-switch-row:not( .sussie-switch-head ) .sussie-switch { width: 40px; height: 22px; }
+/* The extra selector parts beat wp-admin forms.css on input[type="checkbox"] (16px, negative margin), so the invisible input covers the whole switch. */
+.sussie-switch input.sussie-switch-input[type="checkbox"] { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; max-width: none; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.sussie-switch-track { position: absolute; inset: 0; border-radius: 26px; background: #8c8f94; transition: background-color 0.2s; pointer-events: none; }
+.sussie-switch-track::before { content: ""; position: absolute; left: 3px; bottom: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
+.sussie-switch-row:not( .sussie-switch-head ) .sussie-switch-track::before { width: 16px; height: 16px; }
+.sussie-switch-input:checked + .sussie-switch-track { background: #D96C81; }
+.sussie-switch-input:checked + .sussie-switch-track::before { transform: translateX( 24px ); }
+.sussie-switch-row:not( .sussie-switch-head ) .sussie-switch-input:checked + .sussie-switch-track::before { transform: translateX( 18px ); }
+.sussie-switch-input:focus-visible + .sussie-switch-track { outline: 2px solid #2271b1; outline-offset: 2px; }
+/* A child under an off parent keeps its own state and works. The track keeps its full colour (3.24:1 off, 3.27:1 on, against white) and a dashed white ring marks it as inactive; fading it would drop it under 3:1. */
+.sussie-switch-dim .sussie-switch-track { outline: 1px dashed #fff; outline-offset: -2px; }
+.sussie-switch-dim .sussie-switch-name { color: #50575e; }
+@media ( prefers-reduced-motion: reduce ) {
+	.sussie-switch-track, .sussie-switch-track::before { transition: none; }
+}
+@media ( forced-colors: active ) {
+	.sussie-switch-icon { border: 1px solid CanvasText; background: Canvas; forced-color-adjust: none; }
+	.sussie-switch-icon img { filter: none; }
+	.sussie-switch-track { border: 1px solid CanvasText; background: Canvas; forced-color-adjust: none; }
+	.sussie-switch-track::before { background: CanvasText; left: 2px; bottom: 2px; }
+	.sussie-switch-input:checked + .sussie-switch-track { background: Highlight; border-color: Highlight; }
+	.sussie-switch-input:checked + .sussie-switch-track::before { background: HighlightText; }
+	.sussie-switch-input:focus-visible + .sussie-switch-track { outline: 2px solid Highlight; outline-offset: 2px; }
+	.sussie-switch-dim .sussie-switch-track { outline: 1px dashed CanvasText; outline-offset: -3px; border: 1px solid CanvasText; }
+	.sussie-switch-dim .sussie-switch-input:checked + .sussie-switch-track { border-color: CanvasText; }
+}
