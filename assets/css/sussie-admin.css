@@ -45,6 +45,7 @@
 .sussie-switch-desc,
 .sussie-switch-note { font-size: 13px; line-height: 1.4; color: #50575e; }
 .sussie-switch-note { font-style: italic; }
+.sussie-switch-footnote { max-width: 760px; margin: 0 0 16px; color: #50575e; font-size: 13px; }
 .sussie-switch { position: relative; cursor: pointer; display: inline-block; flex-shrink: 0; width: 50px; height: 26px; }
 .sussie-switch-row:not( .sussie-switch-head ) .sussie-switch { width: 40px; height: 22px; }
 /* The extra selector parts beat wp-admin forms.css on input[type="checkbox"] (16px, negative margin), so the invisible input covers the whole switch. */

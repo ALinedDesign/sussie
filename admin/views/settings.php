@@ -51,7 +51,7 @@ $sussie_switch_row = static function ( string $key, bool $header ) use ( $sussie
 			<label class="sussie-switch-name" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $def['label'] ); ?></label>
 			<span class="sussie-switch-desc" id="<?php echo esc_attr( $id . '-desc' ); ?>"><?php echo esc_html( $def['description'] ); ?></span>
 			<?php if ( $dimmed ) : ?>
-				<span class="sussie-switch-note" id="<?php echo esc_attr( $id . '-note' ); ?>"><?php echo esc_html( 'Off while ' . $sussie_defs[ $cause ]['label'] . ' is off.' ); ?></span>
+				<span class="sussie-switch-note" id="<?php echo esc_attr( $id . '-note' ); ?>"><?php echo esc_html( Sussie_Switches::PARENT === $cause ? 'Off while ' . $sussie_defs[ $cause ]['label'] . ' is off.' : 'Off while “' . $sussie_defs[ $cause ]['label'] . '” is off.' ); ?></span>
 			<?php endif; ?>
 		</div>
 		<label class="sussie-switch" for="<?php echo esc_attr( $id ); ?>">
@@ -74,6 +74,7 @@ $sussie_switch_row = static function ( string $key, bool $header ) use ( $sussie
 		}
 		?>
 	</div>
+	<p class="sussie-switch-footnote"><?php echo esc_html( "Switching anything off here emails your alert addresses, in case it wasn't you." ); ?></p>
 
 	<table class="form-table" role="presentation">
 		<tr>

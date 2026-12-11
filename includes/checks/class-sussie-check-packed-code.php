@@ -30,6 +30,28 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 
 	const KNOWN_POST_TYPES = array( 'wpcode', 'custom_css', 'custom-css-js', 'bricks_template' );
 
+	/**
+	 * What the Who line says for a finding from the hourly check, which runs on its own: no visit, so no one to
+	 * be logged in. Separate from Sussie_Actor::UNKNOWN_LABEL, which the at-save checks use.
+	 */
+	const SWEEP_WHO_LABEL = 'Not known';
+
+	/**
+	 * Plain names for the code markers the detector reports. Display only: the keys stay in details and the
+	 * fingerprint. Names not listed here (packed class names) are shown as they are.
+	 */
+	const MARKER_NAMES = array(
+		'php_open'      => '<?php',
+		'eval'          => 'eval(',
+		'assert'        => 'assert(',
+		'base64_decode' => 'base64_decode(',
+		'gzinflate'     => 'gzinflate(',
+		'str_rot13'     => 'str_rot13(',
+		'shell'         => 'a shell command',
+		'backtick_cmd'  => 'a command in backticks',
+		'base64_blob'   => 'a long block of encoded text',
+	);
+
 	public function key(): string {
 		return 'packed_code';
 	}
@@ -531,12 +553,22 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 		$names  = array_values( array_map( 'strval', array_column( $hits, 'name' ) ) );
 		$packed = self::has_packed( $hits );
 		$label  = (string) $where['label'];
+		$shown  = array_map(
+			static function ( string $name ): string {
+				return self::MARKER_NAMES[ $name ] ?? $name;
+			},
+			$names
+		);
+
+		if ( $from_sweep && empty( $actor['user_id'] ) ) {
+			$actor['label'] = self::SWEEP_WHO_LABEL;
+		}
 
 		if ( $packed ) {
 			if ( $from_sweep ) {
 				$headline = sprintf(
 					/* translators: %s: where it was found, such as "the details of Employee 12". */
-					__( "A packed PHP object was found in %s. Sussie found it in a new database row and didn't see it being saved the usual way.", 'sussie' ),
+					__( "A packed PHP object turned up in %s, and Sussie didn't see it being saved the usual way.", 'sussie' ),
 					$label
 				);
 			} else {
@@ -550,7 +582,7 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 		} else {
 			$headline = sprintf(
 				/* translators: %s: where it was saved. */
-				__( 'Code was saved into %s.', 'sussie' ),
+				__( 'Something that looks like code was saved into %s.', 'sussie' ),
 				$label
 			);
 			$why = __( 'Code in saved data can be a way back in, or a sign a plugin let something through.', 'sussie' );
@@ -567,7 +599,7 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 		} elseif ( ! Sussie_Actor::is_known( $actor ) ) {
 			$who = __( "Sussie couldn't tell who was logged in when it was saved.", 'sussie' );
 		} else {
-			$who = __( "It was saved by a visitor who wasn't logged in.", 'sussie' );
+			$who = __( 'No one was logged in when it was saved.', 'sussie' );
 		}
 
 		if ( $from_sweep ) {
@@ -602,7 +634,7 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 				'what'              => sprintf(
 					/* translators: %s: names of what was spotted, comma separated. */
 					__( 'Found: %s.', 'sussie' ),
-					implode( ', ', $names )
+					implode( ', ', $shown )
 				),
 				'why'               => $why . ' ' . $who,
 				'what_to_check'     => ucfirst( $check ),

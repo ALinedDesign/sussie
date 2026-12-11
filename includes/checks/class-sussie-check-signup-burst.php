@@ -97,22 +97,10 @@ class Sussie_Check_Signup_Burst implements Sussie_Check {
 			return;
 		}
 
+		$headline = self::headline( (string) $result['window'], (int) $result['count'], $ip, (int) ( $result['minutes'] ?? 0 ) );
 		if ( '10m' === $result['window'] ) {
-			$headline = sprintf(
-				/* translators: 1: number of accounts, 2: IP address, 3: minutes. */
-				__( '%1$d accounts were made from %2$s in %3$d minutes.', 'sussie' ),
-				$result['count'],
-				$ip,
-				$result['minutes']
-			);
 			$why = __( 'Real sign-ups rarely come in bursts from one address.', 'sussie' );
 		} else {
-			$headline = sprintf(
-				/* translators: 1: number of accounts, 2: IP address. */
-				__( '%1$d accounts were made from %2$s today.', 'sussie' ),
-				$result['count'],
-				$ip
-			);
 			$why = __( 'Real sign-ups rarely come from one address this often. These came slowly, which is one way to get past quick-burst alarms.', 'sussie' );
 		}
 
@@ -137,5 +125,39 @@ class Sussie_Check_Signup_Burst implements Sussie_Check {
 			)
 		);
 		Sussie_Store::record( $finding );
+	}
+
+	/**
+	 * The headline for a burst. Pure apart from translation.
+	 *
+	 * @param string $window  '10m' or '24h'.
+	 * @param int    $count   Accounts made.
+	 * @param string $ip      IP address.
+	 * @param int    $minutes Minutes the burst took (10m window only).
+	 */
+	public static function headline( string $window, int $count, string $ip, int $minutes ): string {
+		if ( '10m' !== $window ) {
+			return sprintf(
+				/* translators: 1: number of accounts, 2: IP address. */
+				__( '%1$d accounts were made from %2$s in the last 24 hours.', 'sussie' ),
+				$count,
+				$ip
+			);
+		}
+		if ( $minutes <= 1 ) {
+			return sprintf(
+				/* translators: 1: number of accounts, 2: IP address. */
+				__( '%1$d accounts were made from %2$s within a minute.', 'sussie' ),
+				$count,
+				$ip
+			);
+		}
+		return sprintf(
+			/* translators: 1: number of accounts, 2: IP address, 3: minutes. */
+			__( '%1$d accounts were made from %2$s in %3$d minutes.', 'sussie' ),
+			$count,
+			$ip,
+			$minutes
+		);
 	}
 }

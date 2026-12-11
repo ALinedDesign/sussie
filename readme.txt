@@ -27,6 +27,7 @@ Sussie only notices and tells you. It doesn't block anyone, lock anything or cha
 * **New administrators and role changes.** Anyone given admin access, or a role that can change settings, edit other accounts or install plugins.
 * **Settings flipped.** "Anyone can register" turned on, the default role for new accounts changed, the site address or admin email changed, or a role given more power.
 * **A low-level account doing admin-type things.** A customer or subscriber account saving changes to pages, posts or other content, or installing, switching on or off, updating or deleting plugins and themes.
+* **Code or packed objects in saved data.** Code, or a packed PHP object that can make a site run code when it's unpacked, saved into a post, profile, comment, review or setting. Sussie looks at each save as it happens, and once an hour it checks new database rows for packed objects written straight in.
 
 Sussie watches itself too. If its settings are changed, or it is switched off or deleted, it tells you, including the address that used to get the alerts.
 
@@ -36,7 +37,7 @@ Sussie watches itself too. If its settings are changed, or it is switched off or
 
 **Worth a look** findings wait for a daily summary at a time you choose.
 
-All of them are listed at Tools > Sussie, where you can mark each one as checked. A small panel on the dashboard shows what's new.
+All of them are listed at Tools > Sussie, where you can mark each one as checked. A small panel on the dashboard shows what's new. Every check has its own switch there, and so do the daily summary, the daily list of new accounts and that panel. They all start on, apart from the list of new accounts.
 
 = Copy for an AI assistant =
 

@@ -73,19 +73,19 @@ class Sussie_Switches {
 				'parent'      => 'packed_code',
 				'default'     => true,
 				'label'       => $with_labels ? __( 'Hourly check of new database rows', 'sussie' ) : '',
-				'description' => $with_labels ? __( "ON = once an hour Sussie looks at rows added to the database since the last check, to catch anything written straight in. OFF = it only looks at what's saved the usual way.", 'sussie' ) : '',
+				'description' => $with_labels ? __( "ON = once an hour Sussie looks at rows added to the database since the last check, to catch packed objects written straight in. OFF = it only looks at what's saved the usual way.", 'sussie' ) : '',
 			),
 			'daily_summary'   => array(
 				'parent'      => self::PARENT,
 				'default'     => true,
 				'label'       => $with_labels ? __( 'Daily summary', 'sussie' ) : '',
-				'description' => $with_labels ? __( 'ON = one email a day with everything Sussie noticed. OFF = only the urgent emails.', 'sussie' ) : '',
+				'description' => $with_labels ? __( "ON = one email a day with the Worth a look findings, and none on a quiet day. OFF = you'll find those at Tools > Sussie. Look now emails still go straight away.", 'sussie' ) : '',
 			),
 			'daily_accounts'  => array(
 				'parent'      => 'daily_summary',
 				'default'     => false,
 				'label'       => $with_labels ? __( 'Daily list of new accounts', 'sussie' ) : '',
-				'description' => $with_labels ? __( 'ON = the daily summary lists every account made that day.', 'sussie' ) : '',
+				'description' => $with_labels ? __( 'ON = the daily summary includes the new accounts made that day.', 'sussie' ) : '',
 			),
 			'dashboard_panel' => array(
 				'parent'      => self::PARENT,

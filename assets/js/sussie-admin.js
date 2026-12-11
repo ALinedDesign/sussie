@@ -115,7 +115,7 @@
 					note.id = noteId;
 					row.querySelector( '.sussie-switch-text' ).appendChild( note );
 				}
-				note.textContent = 'Off while ' + labelOf( cause ) + ' is off.';
+				note.textContent = cause.getAttribute( 'data-sussie-key' ) === 'sussie' ? 'Off while ' + labelOf( cause ) + ' is off.' : 'Off while \u201c' + labelOf( cause ) + '\u201d is off.';
 				ids.push( noteId );
 			} else if ( note ) {
 				note.parentNode.removeChild( note );

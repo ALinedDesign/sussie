@@ -111,21 +111,23 @@ class Sussie_Self_Watch {
 		if ( ! $changes && ! $switch_changes ) {
 			return;
 		}
-		$other   = (bool) $changes;
-		$any_off = false;
+		$other      = (bool) $changes;
+		$any_off    = false;
+		$parent_off = false;
 		foreach ( $switch_changes as $change ) {
-			$changes[] = $change['sentence'];
-			$any_off   = $any_off || ! $change['on'];
+			$changes[]  = $change['sentence'];
+			$any_off    = $any_off || ! $change['on'];
+			$parent_off = $parent_off || ( Sussie_Switches::PARENT === $change['key'] && ! $change['on'] );
 		}
 
 		// Only switches turned on, and nothing else changed: worth a look, nobody emailed.
 		if ( ! $any_off && ! $other ) {
-			self::record_settings_change( $changes, Sussie_Finding::WORTH_A_LOOK, array() );
+			self::record_settings_change( $changes, Sussie_Finding::WORTH_A_LOOK, array(), false );
 			return;
 		}
 
 		// The old address hears about it too, so a changed address can't silence the warning.
-		self::record_settings_change( $changes, Sussie_Finding::LOOK_NOW, self::warn_recipients( $old, $new, $old_recipients, $new_recipients ) );
+		self::record_settings_change( $changes, Sussie_Finding::LOOK_NOW, self::warn_recipients( $old, $new, $old_recipients, $new_recipients ), $parent_off );
 	}
 
 	/**
@@ -181,16 +183,17 @@ class Sussie_Self_Watch {
 	 * @param string[] $changes Plain sentences.
 	 * @param string   $level   Finding level.
 	 * @param string[] $to      Who to email. Empty records it quietly.
+	 * @param bool     $off     The change includes the main switch going off, so Sussie can't see anything now.
 	 */
-	private static function record_settings_change( array $changes, string $level, array $to ): void {
+	private static function record_settings_change( array $changes, string $level, array $to, bool $off = false ): void {
 		$finding  = Sussie_Finding::make(
 			'self',
 			$level,
 			array(
 				'headline'          => "Sussie's settings were changed.",
 				'what'              => implode( ' ', $changes ),
-				'why'               => "If you didn't do this, someone else with admin access did.",
-				'what_to_check'     => 'Who has administrator access under Users. Then check Sussie\'s settings.',
+				'why'               => $off ? self::OFF_WHY : "If you didn't do this, someone else with admin access did.",
+				'what_to_check'     => $off ? 'Who has administrator access under Users. Then switch Sussie back on.' : 'Who has administrator access under Users. Then check Sussie\'s settings.',
 				'subject_type'      => 'site',
 				'subject'           => 'sussie',
 				'fingerprint_parts' => array( 'settings', sha1( implode( '|', $changes ) ) ),
