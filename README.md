@@ -1,16 +1,16 @@
 # Sussie
 
-Emails you when something on your site looks suss. It only notices and tells you. It doesn't block or fix anything.
+Sussie tells you when things look suss. They don't block or fix anything.
 
-Sussie is coming to wordpress.org soon. Until then, it lives here.
+Sussie is on [wordpress.org](https://wordpress.org/plugins/sussie/). The code lives here too.
 
-Most break-ins don't look like break-ins. A new account turns up with a name like pwnq7f3m2x. A customer account quietly becomes an administrator. Someone changes who new sign-ups are made as. Each one is easy to miss, and by the time anything looks wrong on the front of the site, it has been going on for a while.
+Some break-ins don't look like break-ins. A new account turns up with a name like pwnq7f3m2x. A customer who's now an admin. Someone changes who new sign-ups are made as. Each one is easy to miss, and by the time anything looks wrong on the front of the site, it has been going on for a while.
 
 Sussie watches for the small things that come first, and emails you in plain words.
 
-Each alert says what it saw, why that's unusual, and what to check. "A Customer account saved a change to a doc it shouldn't be able to edit." Then: why customers can't normally do that, and where to look.
+Each alert says what Sussie saw, why that's unusual, and what to check. "A Customer account saved a change to a doc it shouldn't be able to edit." Then: why customers can't normally do that, and where to look.
 
-Sussie only notices and tells you. It doesn't block anyone, lock anything or change your site. You decide what happens next.
+Sussie only notices and tells you. They don't block anyone, lock anything or change your site. You decide what happens next.
 
 ## What it watches
 
@@ -19,9 +19,9 @@ Sussie only notices and tells you. It doesn't block anyone, lock anything or cha
 * **New administrators and role changes.** Anyone given admin access, or a role that can change settings, edit other accounts or install plugins.
 * **Settings flipped.** "Anyone can register" turned on, the default role for new accounts changed, the site address or admin email changed, or a role given more power.
 * **A low-level account doing admin-type things.** A customer or subscriber account saving changes to pages, posts or other content, or installing, switching on or off, updating or deleting plugins and themes.
-* **Code or packed objects in saved data.** Code, or a packed PHP object that can make a site run code when it's unpacked, saved into a post, profile, comment, review or setting. Sussie looks at each save as it happens, and once an hour it checks new database rows for packed objects written straight in.
+* **Code or packed objects in saved data.** Code, or a packed PHP object that can make a site run code when it's unpacked, saved into a post, profile, comment, review or setting. Sussie looks at each save as it happens, and once an hour they check new database rows for packed objects written straight in.
 
-Sussie watches itself too. If its settings are changed, or it is switched off or deleted, it tells you, including the address that used to get the alerts.
+Sussie watches themself too. If their settings are changed, or they're switched off or deleted, they tell you, including the address that used to get the alerts.
 
 ## Two kinds of finding
 
@@ -35,11 +35,11 @@ All of them are listed at Tools > Sussie, where you can mark each one as checked
 
 Not sure whether something is actually suss? Each finding has a Copy for an AI assistant button. It puts the finding's details on your clipboard with a question ready to go, so you can paste it into whichever AI you use and talk it through.
 
-Email addresses keep their domain and hide the name part, unless you tick Include full email addresses. Sussie sends nothing itself: you choose where it goes.
+Email addresses keep their domain and hide the name part, unless you tick Include full email addresses. Sussie sends nothing themself: you choose where it goes.
 
 ## Where the alerts go
 
-The first time you open Sussie, it asks whether to send alerts to your site's admin email. Nothing is emailed until you say yes. You can send them somewhere else, to more than one address, or lock the address in wp-config.php with `define( 'SUSSIE_ALERT_EMAIL', 'you@example.com' );` so it can't be changed from wp-admin.
+The first time you open Sussie, they ask whether to send alerts to your site's admin email. Nothing is emailed until you say yes. You can send them somewhere else, to more than one address, or lock the address in wp-config.php with `define( 'SUSSIE_ALERT_EMAIL', 'you@example.com' );` so it can't be changed from wp-admin.
 
 ## Your data
 

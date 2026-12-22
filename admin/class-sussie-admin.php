@@ -316,7 +316,7 @@ class Sussie_Admin {
 	}
 
 	/**
-	 * The "Send alerts there?" prompt, on every admin screen until confirmed.
+	 * The "Send alerts there?" prompt, on the Plugins screen and Sussie's own screen until confirmed.
 	 */
 	public static function confirm_notice(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -326,7 +326,7 @@ class Sussie_Admin {
 			return;
 		}
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! self::notice_wanted( $screen ? (string) $screen->id : '', self::panel_on() ) ) {
+		if ( ! self::notice_wanted( $screen ? (string) $screen->id : '', self::$hook ) ) {
 			return;
 		}
 		$form = self::confirm_form( (array) Sussie_Guard::run( array( 'Sussie_Settings', 'recipients' ) ), self::screen_url( array( 'tab' => 'settings' ) ) );
@@ -334,21 +334,25 @@ class Sussie_Admin {
 	}
 
 	/**
-	 * On the dashboard the panel asks the confirm question, so the notice steps aside.
+	 * Only where someone just activated Sussie, or is on its own screen (wordpress.org Guideline 11:
+	 * notices stay limited in scope). On the dashboard the panel asks the same question.
 	 *
-	 * @param string $screen_id Current admin screen.
-	 * @param bool   $panel_on  Is the dashboard panel switched on.
+	 * @param string $screen_id        Current admin screen.
+	 * @param string $sussie_screen_id Sussie's own screen ('' before the menu is registered).
 	 */
-	public static function notice_wanted( string $screen_id, bool $panel_on ): bool {
-		return ! ( 'dashboard' === $screen_id && $panel_on );
+	public static function notice_wanted( string $screen_id, string $sussie_screen_id ): bool {
+		if ( '' === $screen_id ) {
+			return false;
+		}
+		return 'plugins' === $screen_id || $sussie_screen_id === $screen_id;
 	}
 
 	public static function add_dashboard_panel(): void {
 		if ( ! current_user_can( 'manage_options' ) || ! self::panel_on() ) {
 			return;
 		}
-		// Top of the first column on a fresh dashboard; people can still drag it elsewhere.
-		wp_add_dashboard_widget( 'sussie_panel', 'Sussie', array( __CLASS__, 'show_dashboard_panel' ), null, null, 'normal', 'high' );
+		// WordPress's normal place for a new panel (Guideline 11: don't take over the dashboard); people can drag it up.
+		wp_add_dashboard_widget( 'sussie_panel', 'Sussie', array( __CLASS__, 'show_dashboard_panel' ) );
 	}
 
 	public static function show_dashboard_panel(): void {
@@ -466,6 +470,10 @@ class Sussie_Admin {
 			$input['recipients'] = preg_split( '/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY );
 		}
 		Sussie_Settings::save( $input );
+		if ( ! Sussie_Settings::is_locked() && isset( $_POST['recipients'] ) && ! empty( Sussie_Settings::get()['recipients'] ) && ! Sussie_Settings::is_confirmed() ) {
+			// Someone who saved an address here has said where alerts go. A blank or unusable one hasn't.
+			Sussie_Settings::confirm();
+		}
 
 		if ( Sussie_Settings::get()['summary_time'] !== $before['summary_time'] ) {
 			wp_clear_scheduled_hook( 'sussie_daily_summary' );

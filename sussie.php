@@ -3,7 +3,7 @@
  * Plugin Name: Sussie
  * Plugin URI:  https://tracksies.com/
  * Description: Tells you when something on your site looks suss. It only notices and tells you. It doesn't block or fix anything.
- * Version:     1.0.0
+ * Version:     1.0.1
  * Author:      Tracksies
  * Author URI:  https://tracksies.com
  * License:     GPL-2.0-or-later
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SUSSIE_VERSION', '1.0.0' );
+define( 'SUSSIE_VERSION', '1.0.1' );
 define( 'SUSSIE_FILE', __FILE__ );
 define( 'SUSSIE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SUSSIE_URL', plugin_dir_url( __FILE__ ) );

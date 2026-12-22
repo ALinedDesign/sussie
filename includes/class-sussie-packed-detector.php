@@ -114,6 +114,75 @@ class Sussie_Packed_Detector {
 		return self::build( $packed, $dangerous, array() );
 	}
 
+	/** Most PHP pieces collected from one value. */
+	const MAX_PIECES = 500;
+
+	/**
+	 * The PHP pieces in a value, each reduced to a fingerprint, so two saves of the same code match however
+	 * it was stored: spacing is ignored, and so are the backslashes JSON adds (Oxygen keeps its templates in
+	 * JSON, with "\n" written as two characters). Walks like scan(), with the same limits. Never runs anything.
+	 *
+	 * @param mixed $value Value to look at.
+	 * @return array<string, true> Fingerprint => true, sorted.
+	 */
+	public static function code_pieces( $value ): array {
+		$pieces = array();
+		$items  = 0;
+		self::collect_pieces( $value, 0, $items, $pieces );
+		ksort( $pieces );
+		return $pieces;
+	}
+
+	/**
+	 * The code marker keys a value holds, in table order. Packed objects are left out.
+	 *
+	 * @param mixed $value       Value to look at.
+	 * @param bool  $short_field True for fields people type into.
+	 * @return string[]
+	 */
+	public static function code_markers( $value, bool $short_field ): array {
+		$names = array();
+		foreach ( self::scan( $value, $short_field ) as $hit ) {
+			if ( 'code' === $hit['kind'] ) {
+				$names[] = $hit['name'];
+			}
+		}
+		return $names;
+	}
+
+	/**
+	 * @param mixed $value  Value.
+	 * @param int   $depth  Current depth.
+	 * @param int   $items  Items looked at so far.
+	 * @param array $pieces Fingerprints found.
+	 */
+	private static function collect_pieces( $value, int $depth, int &$items, array &$pieces ): void {
+		if ( $depth > self::MAX_DEPTH || $items >= self::MAX_ITEMS || count( $pieces ) >= self::MAX_PIECES ) {
+			return;
+		}
+		++$items;
+		if ( is_array( $value ) ) {
+			foreach ( $value as $child ) {
+				self::collect_pieces( $child, $depth + 1, $items, $pieces );
+			}
+			return;
+		}
+		if ( ! is_string( $value ) || false === stripos( $value, '<?php' ) ) {
+			return;
+		}
+		if ( ! preg_match_all( '/<\?php(.*?)(?:\?>|$)/is', substr( $value, 0, self::SCAN_CAP ), $found ) ) {
+			return;
+		}
+		foreach ( $found[1] as $code ) {
+			if ( count( $pieces ) >= self::MAX_PIECES ) {
+				return;
+			}
+			$plain = str_replace( array( '\\r', '\\n', '\\t' ), ' ', $code );
+			$plain = (string) preg_replace( '/\s+/', '', str_replace( '\\', '', $plain ) );
+			$pieces[ sha1( $plain ) ] = true;
+		}
+	}
+
 	/**
 	 * Whether a class name is on the dangerous list.
 	 *

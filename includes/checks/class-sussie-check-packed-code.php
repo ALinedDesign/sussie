@@ -20,8 +20,9 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 		'_bricks_page_footer_2',
 		'_bricks_page_settings',
 		'_elementor_data',
-		'ct_builder_shortcodes',
-		'ct_builder_json',
+		'_ct_builder_shortcodes',
+		'_ct_builder_shortcodes_revisions',
+		'_ct_builder_json',
 		'_fl_builder_data',
 		'_fl_builder_draft',
 	);
@@ -60,13 +61,63 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 		return __( 'Code or packed objects in saved data', 'sussie' );
 	}
 
+	/** Most old values held between "about to update" and "updated" in one request. */
+	const MAX_HELD = 50;
+
+	/** Rows of a post's other fields read as "before" for a new meta row. */
+	const SIBLING_ROWS = 20;
+
+	/**
+	 * Old values of meta rows about to be updated, read only when the new value has a hit.
+	 *
+	 * @var array<string, mixed> "type:meta_id" => old value.
+	 */
+	private static $held = array();
+
 	public function register(): void {
 		foreach ( array( 'post', 'user', 'comment', 'term' ) as $meta_type ) {
-			$callback = static function ( $meta_id = 0, $object_id = 0, $meta_key = '', $value = null ) use ( $meta_type ): void {
-				self::on_meta( $meta_type, (int) $meta_id, (int) $object_id, (string) $meta_key, $value );
-			};
-			add_action( 'added_' . $meta_type . '_meta', $callback, 10, 4 );
-			add_action( 'updated_' . $meta_type . '_meta', $callback, 10, 4 );
+			add_action(
+				'update_' . $meta_type . '_meta',
+				static function ( $meta_id = 0, $object_id = 0, $meta_key = '', $value = null ) use ( $meta_type ): void {
+					self::before_meta_update( $meta_type, (int) $meta_id, (string) $meta_key, $value );
+				},
+				10,
+				4
+			);
+			add_action(
+				'added_' . $meta_type . '_meta',
+				static function ( $meta_id = 0, $object_id = 0, $meta_key = '', $value = null ) use ( $meta_type ): void {
+					self::on_meta(
+						$meta_type,
+						(int) $meta_id,
+						(int) $object_id,
+						(string) $meta_key,
+						$value,
+						static function () use ( $meta_type, $meta_id, $object_id ) {
+							return self::sibling_values( $meta_type, (int) $meta_id, (int) $object_id );
+						}
+					);
+				},
+				10,
+				4
+			);
+			add_action(
+				'updated_' . $meta_type . '_meta',
+				static function ( $meta_id = 0, $object_id = 0, $meta_key = '', $value = null ) use ( $meta_type ): void {
+					self::on_meta(
+						$meta_type,
+						(int) $meta_id,
+						(int) $object_id,
+						(string) $meta_key,
+						$value,
+						static function () use ( $meta_type, $meta_id ) {
+							return self::take_held( $meta_type, (int) $meta_id );
+						}
+					);
+				},
+				10,
+				4
+			);
 		}
 		add_action(
 			'added_option',
@@ -79,7 +130,13 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 		add_action(
 			'updated_option',
 			static function ( $option = '', $old_value = null, $value = null ): void {
-				self::on_option( (string) $option, $value );
+				self::on_option(
+					(string) $option,
+					$value,
+					static function () use ( $old_value ) {
+						return $old_value;
+					}
+				);
 			},
 			10,
 			3
@@ -100,9 +157,10 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 	 * Decide whether a saved value is worth a finding. Pure apart from the callables it is given.
 	 *
 	 * Scans first and returns null straight away when nothing is found, without calling any callable. Only on a
-	 * hit does it resolve the actor, the location and the known-writer answer (all lazily), then the level, and
-	 * only when the level is not null builds the finding. It never unpacks or runs the value, and the finding
-	 * never holds it.
+	 * hit does it ask for what the field held before and drop the code that was already there (see
+	 * only_new_code()), then resolve the actor, the location and the known-writer answer (all lazily), then the
+	 * level, and only when the level is not null builds the finding. It never unpacks or runs the value, and
+	 * the finding never holds it.
 	 *
 	 * @param mixed    $value            The value saved (string, array or object).
 	 * @param bool     $short_field      True for fields people type into.
@@ -111,20 +169,29 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 	 * @param callable $known_writer_fn  Returns true when a builder or snippet plugin normally writes this.
 	 * @param bool     $from_sweep       Found by the hourly sweep rather than at save time.
 	 * @param callable $ip_fn            Returns the IP address. Defaults to Sussie_Request::ip().
+	 * @param callable $old_fn           Returns what the field held before the save, or null for nothing before.
 	 * @return array|null A finding ready for Sussie_Store::record(), or null for nothing to say.
 	 */
-	public static function inspect( $value, bool $short_field, callable $where_fn, callable $actor_fn, callable $known_writer_fn, bool $from_sweep = false, ?callable $ip_fn = null ): ?array {
+	public static function inspect( $value, bool $short_field, callable $where_fn, callable $actor_fn, callable $known_writer_fn, bool $from_sweep = false, ?callable $ip_fn = null, ?callable $old_fn = null ): ?array {
 		$hits = Sussie_Packed_Detector::scan( $value, $short_field );
 		if ( empty( $hits ) ) {
 			return null;
 		}
+		if ( null !== $old_fn && self::has_code( $hits ) ) {
+			$hits = self::only_new_code( $hits, $value, $old_fn(), $short_field );
+			if ( empty( $hits ) ) {
+				return null;
+			}
+		}
 		$actor = (array) $actor_fn();
-		$level = self::level( $hits, $actor, (bool) $known_writer_fn(), $from_sweep );
+		$known = (bool) $known_writer_fn();
+		$level = self::level( $hits, $actor, $known, $from_sweep );
 		if ( null === $level ) {
 			return null;
 		}
-		$where           = (array) $where_fn();
-		$where['length'] = self::value_length( $value );
+		$where                  = (array) $where_fn();
+		$where['length']        = self::value_length( $value );
+		$where['builder_field'] = $known;
 		$names           = function_exists( 'wp_roles' ) ? (array) wp_roles()->role_names : array();
 		return self::finding(
 			$hits,
@@ -185,12 +252,13 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 	 * @param string $meta_type post, user, comment or term.
 	 * @param int    $meta_id   Meta row ID.
 	 * @param int    $object_id Owning object ID.
-	 * @param string $meta_key  Meta key.
-	 * @param mixed  $value     Saved value.
+	 * @param string        $meta_key  Meta key.
+	 * @param mixed         $value     Saved value.
+	 * @param callable|null $old_fn    Returns what the field held before, or null for nothing before.
 	 */
-	public static function on_meta( string $meta_type, int $meta_id, int $object_id, string $meta_key, $value ): void {
+	public static function on_meta( string $meta_type, int $meta_id, int $object_id, string $meta_key, $value, ?callable $old_fn = null ): void {
 		Sussie_Guard::run(
-			static function () use ( $meta_type, $meta_id, $object_id, $meta_key, $value ): void {
+			static function () use ( $meta_type, $meta_id, $object_id, $meta_key, $value, $old_fn ): void {
 				$short   = self::short_field_for_meta( $meta_type, $meta_key );
 				$finding = self::inspect(
 					$value,
@@ -202,12 +270,118 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 					static function () use ( $meta_type, $object_id, $meta_key ): bool {
 						$type = 'post' === $meta_type ? (string) get_post_type( $object_id ) : '';
 						return self::known_writer( $meta_type . 'meta', $meta_key, $type );
-					}
+					},
+					false,
+					null,
+					$old_fn
 				);
 				if ( null !== $finding ) {
 					Sussie_Store::record( $finding );
 				}
 			}
+		);
+	}
+
+	/**
+	 * Hook: a meta row is about to be updated. Only when the new value has code in it does it read the row's
+	 * current value, so the "updated" hook can tell new code from code that was already there.
+	 *
+	 * @param string $meta_type post, user, comment or term.
+	 * @param int    $meta_id   Meta row ID.
+	 * @param string $meta_key  Meta key.
+	 * @param mixed  $value     Value about to be saved.
+	 */
+	public static function before_meta_update( string $meta_type, int $meta_id, string $meta_key, $value ): void {
+		if ( $meta_id <= 0 ) {
+			return;
+		}
+		Sussie_Guard::run(
+			static function () use ( $meta_type, $meta_id, $meta_key, $value ): void {
+				if ( ! self::has_code( Sussie_Packed_Detector::scan( $value, self::short_field_for_meta( $meta_type, $meta_key ) ) ) ) {
+					return;
+				}
+				$cols = self::meta_columns( $meta_type );
+				if ( null === $cols ) {
+					return;
+				}
+				global $wpdb;
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One row by its ID, read once just before WordPress overwrites it; nothing to cache.
+				$old = $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT LEFT(meta_value, %d) FROM {$cols['table']} WHERE {$cols['id']} = %d LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Core meta table and column names from a fixed list.
+						Sussie_Packed_Detector::SCAN_CAP,
+						$meta_id
+					)
+				);
+				if ( count( self::$held ) >= self::MAX_HELD ) {
+					array_shift( self::$held );
+				}
+				self::$held[ $meta_type . ':' . $meta_id ] = null === $old ? null : (string) $old;
+			}
+		);
+	}
+
+	/**
+	 * The value held for a row by before_meta_update(), once. Null when none was held.
+	 *
+	 * @param string $meta_type post, user, comment or term.
+	 * @param int    $meta_id   Meta row ID.
+	 * @return mixed
+	 */
+	public static function take_held( string $meta_type, int $meta_id ) {
+		$key = $meta_type . ':' . $meta_id;
+		if ( ! array_key_exists( $key, self::$held ) ) {
+			return null;
+		}
+		$old = self::$held[ $key ];
+		unset( self::$held[ $key ] );
+		return $old;
+	}
+
+	/**
+	 * What a new meta row is compared with: the newest other fields of the same object that hold PHP. A
+	 * builder's version copy repeats code the page already has. Only called on a hit.
+	 *
+	 * @param string $meta_type post, user, comment or term.
+	 * @param int    $meta_id   The new row's ID.
+	 * @param int    $object_id Owning object ID.
+	 * @return string[]|null
+	 */
+	public static function sibling_values( string $meta_type, int $meta_id, int $object_id ): ?array {
+		$cols = self::meta_columns( $meta_type );
+		if ( null === $cols || $object_id <= 0 ) {
+			return null;
+		}
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A few rows of one object, read once when a new row with code is saved; nothing to cache.
+		$rows = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT LEFT(meta_value, %d) FROM {$cols['table']} WHERE {$cols['object']} = %d AND {$cols['id']} <> %d AND meta_value LIKE %s ORDER BY {$cols['id']} DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Core meta table and column names from a fixed list.
+				Sussie_Packed_Detector::SCAN_CAP,
+				$object_id,
+				$meta_id,
+				'%' . $wpdb->esc_like( '<?php' ) . '%',
+				self::SIBLING_ROWS
+			)
+		);
+		return is_array( $rows ) ? array_map( 'strval', $rows ) : null;
+	}
+
+	/**
+	 * Table and column names for a core meta type, or null for anything else.
+	 *
+	 * @param string $meta_type post, user, comment or term.
+	 * @return array{table:string,id:string,object:string}|null
+	 */
+	private static function meta_columns( string $meta_type ): ?array {
+		if ( ! in_array( $meta_type, array( 'post', 'user', 'comment', 'term' ), true ) ) {
+			return null;
+		}
+		global $wpdb;
+		return array(
+			'table'  => $wpdb->prefix . $meta_type . 'meta',
+			'id'     => 'user' === $meta_type ? 'umeta_id' : 'meta_id',
+			'object' => $meta_type . '_id',
 		);
 	}
 
@@ -280,17 +454,18 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 	}
 
 	/**
-	 * Hook: an option was added or updated. Only the new value is looked at.
+	 * Hook: an option was added or updated.
 	 *
-	 * @param string $option Option name.
-	 * @param mixed  $value  New value.
+	 * @param string        $option Option name.
+	 * @param mixed         $value  New value.
+	 * @param callable|null $old_fn Returns the old value, for an update.
 	 */
-	public static function on_option( string $option, $value ): void {
+	public static function on_option( string $option, $value, ?callable $old_fn = null ): void {
 		if ( self::ignored_option( $option ) ) {
 			return;
 		}
 		Sussie_Guard::run(
-			static function () use ( $option, $value ): void {
+			static function () use ( $option, $value, $old_fn ): void {
 				$finding = self::inspect(
 					$value,
 					false,
@@ -308,7 +483,10 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 					array( 'Sussie_Actor', 'current' ),
 					static function () use ( $option ): bool {
 						return self::known_writer( 'option', $option, '' );
-					}
+					},
+					false,
+					null,
+					$old_fn
 				);
 				if ( null !== $finding ) {
 					Sussie_Store::record( $finding );
@@ -353,6 +531,11 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 						array( 'Sussie_Actor', 'current' ),
 						static function () use ( $field, $type ): bool {
 							return self::known_writer( 'post', $field, $type );
+						},
+						false,
+						null,
+						static function () use ( $id, $field ) {
+							return $id > 0 ? get_post_field( $field, $id, 'raw' ) : null;
 						}
 					);
 					if ( null !== $finding ) {
@@ -499,6 +682,53 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 	}
 
 	/**
+	 * Is any hit a code marker? Pure.
+	 *
+	 * @param array $hits Detector hits.
+	 */
+	private static function has_code( array $hits ): bool {
+		foreach ( $hits as $hit ) {
+			if ( 'code' === ( $hit['kind'] ?? '' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Drops the code hits that were already in the field before the save. Pure.
+	 *
+	 * "<?php" stays only when a PHP piece is new or changed (compared by Sussie_Packed_Detector::code_pieces(),
+	 * so a hijacked line in an existing block counts). Any other marker stays only when the old value didn't
+	 * have it. Packed objects and dangerous classes always stay: they keep their own rules. Nothing before
+	 * (null, '' or an empty list) means all of it counts.
+	 *
+	 * @param array $hits        Detector hits for the new value.
+	 * @param mixed $value       The new value.
+	 * @param mixed $old         What the field held before.
+	 * @param bool  $short_field True for fields people type into.
+	 */
+	public static function only_new_code( array $hits, $value, $old, bool $short_field ): array {
+		if ( null === $old || '' === $old || array() === $old ) {
+			return $hits;
+		}
+		$old_markers = Sussie_Packed_Detector::code_markers( $old, $short_field );
+		$kept        = array();
+		foreach ( $hits as $hit ) {
+			if ( 'code' !== ( $hit['kind'] ?? '' ) ) {
+				$kept[] = $hit;
+			} elseif ( 'php_open' === $hit['name'] ) {
+				if ( array() !== array_diff_key( Sussie_Packed_Detector::code_pieces( $value ), Sussie_Packed_Detector::code_pieces( $old ) ) ) {
+					$kept[] = $hit;
+				}
+			} elseif ( ! in_array( $hit['name'], $old_markers, true ) ) {
+				$kept[] = $hit;
+			}
+		}
+		return $kept;
+	}
+
+	/**
 	 * Is any hit a packed object or a dangerous class? Pure.
 	 *
 	 * @param array $hits Detector hits.
@@ -515,9 +745,14 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 	/**
 	 * How loud is this? Null means say nothing. Pure.
 	 *
+	 * Code hits reach here only when they are new or changed (inspect() drops the rest), so code is never
+	 * quiet because of who saved it or which plugin writes the field: a hijacked builder block must show
+	 * (Sarah, 15 Dec 2026). New "<?php" → Worth a look; any other new marker → Look now.
+	 *
 	 * @param array $hits         Detector hits.
 	 * @param array $actor        Output of Sussie_Actor::current().
-	 * @param bool  $known_writer A builder or snippet plugin normally writes this.
+	 * @param bool  $known_writer A builder or snippet plugin normally writes this. No longer changes the level;
+	 *                            the finding's details record it instead.
 	 * @param bool  $from_sweep   Found by the hourly sweep rather than at save time.
 	 */
 	public static function level( array $hits, array $actor, bool $known_writer, bool $from_sweep ): ?string {
@@ -533,8 +768,10 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 		if ( $from_sweep ) {
 			return null;
 		}
-		if ( $known_writer && Sussie_Actor::is_admin( $actor ) ) {
-			return null;
+		foreach ( $hits as $hit ) {
+			if ( 'code' === ( $hit['kind'] ?? '' ) && 'php_open' !== ( $hit['name'] ?? '' ) ) {
+				return Sussie_Finding::LOOK_NOW;
+			}
 		}
 		return Sussie_Finding::WORTH_A_LOOK;
 	}
@@ -625,6 +862,9 @@ class Sussie_Check_Packed_Code implements Sussie_Check {
 			'length'    => (int) $where['length'],
 			'source'    => $from_sweep ? 'sweep' : 'saved',
 		);
+		if ( isset( $where['builder_field'] ) ) {
+			$details['builder_field'] = (bool) $where['builder_field'];
+		}
 
 		return Sussie_Finding::make(
 			'packed_code',

@@ -39,7 +39,7 @@ class Sussie_Settings {
 	}
 
 	/**
-	 * Sanitise and store. Unknown keys are dropped. "confirmed" is only changed by confirm().
+	 * Sanitise and store. Unknown keys are dropped. "confirmed" is only changed by confirm(), which the settings form also calls when an address is saved.
 	 *
 	 * @param array $input Raw (already unslashed) input.
 	 */

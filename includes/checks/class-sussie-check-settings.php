@@ -178,6 +178,15 @@ class Sussie_Check_Settings implements Sussie_Check {
 	}
 
 	/**
+	 * Only on or off: a yes/no marker, which can't name a role, a permission or an account. Pure.
+	 *
+	 * @param mixed $value Option value.
+	 */
+	private static function is_on_off( $value ): bool {
+		return is_bool( $value ) || in_array( $value, array( 0, 1, '0', '1', 'yes', 'no', 'on', 'off' ), true );
+	}
+
+	/**
 	 * Is this change suss? Pure. First match wins.
 	 *
 	 * @param string   $option     Option name.
@@ -247,6 +256,11 @@ class Sussie_Check_Settings implements Sussie_Check {
 			}
 		}
 		if ( false !== strpos( $name, 'capabilities' ) || false !== strpos( $name, 'user_roles' ) || false !== strpos( $name, 'role' ) ) {
+			if ( null === $old && self::is_on_off( $new ) && self::quiet_actor( $actor, $background ) ) {
+				// A plugin's one-off "done" marker after an update (SEOPress Pro 10.5's redirections_roles_cleared).
+				// Turning an existing setting on, or a new one holding anything more, still counts.
+				return null;
+			}
 			return array(
 				'level' => self::soft_level( $actor, $background, null === $old ),
 				'kind'  => 'capability_option',
