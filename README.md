@@ -55,7 +55,7 @@ The rest of the family looks after WooCommerce stores and business sites: review
 
 ## Install
 
-1. Download `sussie-1.0.0.zip` from [Releases](https://github.com/ALinedDesign/sussie/releases).
+1. Download Sussie from [wordpress.org](https://wordpress.org/plugins/sussie/).
 2. In WordPress, go to Plugins > Add New > Upload Plugin, choose the zip and activate it.
 3. Go to Tools > Sussie and confirm where alerts should go.
 
